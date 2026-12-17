@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Hello, World!</title>
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+      <h1 class="title">Hello World! </h1>
+      <p id="currentTime"></p>
+      <script src="script.js"></script>
+  </body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Attendance Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+    .container {
+      max-width: 850px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      text-align: center;
+      color: #1e3a8a;
+      margin-bottom: 20px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+      justify-content: space-between;
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    input[type="text"],
+    input[type="date"] {
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .btn-add {
+      background-color: #2563eb;
+      color: white;
+    }
+    .btn-add:hover {
+      background-color: #1d4ed8;
+    }
+    .btn-export {
+      background-color: #059669;
+      color: white;
+    }
+    .btn-export:hover {
+      background-color: #047857;
+    }
+    .summary {
+      display: flex;
+      justify-content: space-around;
+      background: #eff6ff;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background-color: #1e3a8a;
+      color: white;
+    }
+    .status-btn {
+      padding: 6px 12px;
+      margin-right: 5px;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    .present-btn {
+      background-color: #e5e7eb;
+      color: #333;
+    }
+    .present-btn.active {
+      background-color: #16a34a;
+      color: white;
+    }
+    .absent-btn {
+      background-color: #e5e7eb;
+      color: #333;
+    }
+    .absent-btn.active {
+      background-color: #dc2626;
+      color: white;
+    }
+    .delete-btn {
+      background-color: #ef4444;
+      color: white;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Class Attendance Tracker</h1>
+
+  <div class="controls">
+    <div class="input-group">
+      <input type="text" id="rollInput" placeholder="Roll No (e.g. 101)" />
+      <input type="text" id="nameInput" placeholder="Student Name" />
+      <button class="btn-add" onclick="addStudent()">+ Add Student</button>
+    </div>
+    <div>
+      <input type="date" id="dateInput" onchange="renderTable()" />
+      <button class="btn-export" onclick="exportCSV()">Download CSV</button>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div>Total: <span id="totalCount">0</span></div>
+    <div style="color: #16a34a;">Present: <span id="presentCount">0</span></div>
+    <div style="color: #dc2626;">Absent: <span id="absentCount">0</span></div>
+    <div style="color: #1e3a8a;">Percentage: <span id="percentCount">0%</span></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Student Name</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="studentTableBody"></tbody>
+  </table>
+</div>
+
+<script>
+  const dateInput = document.getElementById('dateInput');
+  dateInput.valueAsDate = new Date();
+
+  let students = JSON.parse(localStorage.getItem('students')) || [
+    { roll: '101', name: 'Ravi Kumar' },
+    { roll: '102', name: 'Sita Reddy' },
+    { roll: '103', name: 'Kiran Babu' }
+  ];
+
+  let attendanceData = JSON.parse(localStorage.getItem('attendanceData')) || {};
+
+  function saveData() {
+    localStorage.setItem('students', JSON.stringify(students));
+    localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
+  }
+
+  function addStudent() {
+    const roll = document.getElementById('rollInput').value.trim();
+    const name = document.getElementById('nameInput').value.trim();
+    if (!roll || !name) {
+      alert('Dayachesi Roll No mariyu Name rendu enter cheyandi.');
+      return;
+    }
+    students.push({ roll, name });
+    document.getElementById('rollInput').value = '';
+    document.getElementById('nameInput').value = '';
+    saveData();
+    renderTable();
+  }
+
+  function deleteStudent(index) {
+    if (confirm('Ee student ni remove cheyyala?')) {
+      students.splice(index, 1);
+      saveData();
+      renderTable();
+    }
+  }
+
+  function markAttendance(roll, status) {
+    const selectedDate = dateInput.value;
+    if (!attendanceData[selectedDate]) {
+      attendanceData[selectedDate] = {};
+    }
+    attendanceData[selectedDate][roll] = status;
+    saveData();
+    renderTable();
+  }
+
+  function renderTable() {
+    const selectedDate = dateInput.value;
+    const dayData = attendanceData[selectedDate] || {};
+    const tbody = document.getElementById('studentTableBody');
+    tbody.innerHTML = '';
+
+    let present = 0;
+    let absent = 0;
+
+    students.forEach((student, index) => {
+      const status = dayData[student.roll] || '';
+      if (status === 'Present') present++;
+      if (status === 'Absent') absent++;
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${student.roll}</td>
+        <td>${student.name}</td>
+        <td>
+          <button class="status-btn present-btn ${status === 'Present' ? 'active' : ''}"
+            onclick="markAttendance('${student.roll}', 'Present')">Present</button>
+          <button class="status-btn absent-btn ${status === 'Absent' ? 'active' : ''}"
+            onclick="markAttendance('${student.roll}', 'Absent')">Absent</button>
+        </td>
+        <td>
+          <button class="delete-btn" onclick="deleteStudent(${index})">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+
+    const total = students.length;
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('presentCount').textContent = present;
+    document.getElementById('absentCount').textContent = absent;
+    const percent = total > 0 ? Math.round((present / total) * 100) : 0;
+    document.getElementById('percentCount').textContent = percent + '%';
+  }
+
+  function exportCSV() {
+    const selectedDate = dateInput.value;
+    const dayData = attendanceData[selectedDate] || {};
+    let csv = 'Date,Roll No,Student Name,Status\n';
+
+    students.forEach(s => {
+      const status = dayData[s.roll] || 'Not Marked';
+      csv += `${selectedDate},${s.roll},"${s.name}",${status}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `attendance_${selectedDate}.csv`);
+    a.click();
+  }
+
+  renderTable();
+</script>
+
+</body>
+</html>
